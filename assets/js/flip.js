@@ -1,7 +1,10 @@
 // The card is the light and dark switch on every page. Click it and the new theme spreads out from it.
-// The spread is a view transition with a growing mask: see "Light and dark" in style.css.
+// On computers the spread is a view transition with a growing mask: see "Light and dark" in style.css.
+// Phones can't redraw the whole screen that often, so they get wash() instead.
 
-import { calm, setTheme } from './cards.js';
+import { calm, setArt, setTheme } from './cards.js';
+
+const phone = matchMedia('(pointer: coarse)');
 
 const root = document.documentElement;
 const button = document.querySelector('.flip');
@@ -11,16 +14,44 @@ const spin = (theme, element, pseudoElement) => element.animate(
   { duration: 800, easing: 'cubic-bezier(.35, .1, .3, 1)', pseudoElement },
 ).finished;
 
+const wait = ms => new Promise(done => setTimeout(done, ms));
+const drawn = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+/**
+ * The light version, for phones and older browsers. It only moves and fades, which costs almost nothing:
+ * a soft patch of the new paper grows from the card, the page changes underneath, and the patch fades away.
+ */
+async function wash(theme) {
+  const box = button.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height * .3;
+  const corner = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+  const patch = document.createElement('span');
+  patch.className = 'wash';
+  patch.style.cssText = `left: ${x}px; top: ${y}px; color-scheme: ${theme}`;
+  button.before(patch);
+  try {
+    const turn = spin(theme, button);
+    const cover = patch.animate(
+      { transform: ['scale(0)', `scale(${corner / (patch.offsetWidth / 2 * .7)})`] }, // the middle 70% is solid
+      { duration: 450, easing: 'cubic-bezier(.4, .1, .6, 1)', fill: 'forwards' },
+    ).finished;
+    await wait(190); // the card is edge-on now, so nobody sees it change colour
+    setArt(theme);
+    await cover;
+    await setTheme(theme);
+    await drawn();
+    await patch.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease-out', fill: 'forwards' }).finished;
+    await turn;
+  } finally {
+    patch.remove();
+  }
+}
+
 async function change(theme) {
   if (calm.matches) return setTheme(theme);
-
-  if (!document.startViewTransition) { // older browsers get a quick fade
-    root.classList.add('fade');
-    await setTheme(theme);
-    await spin(theme, button);
-    root.classList.remove('fade');
-    return;
-  }
+  if (phone.matches || !document.startViewTransition) return wash(theme);
 
   const box = button.getBoundingClientRect();
   root.style.setProperty('--x', `${box.left + box.width / 2}px`);
