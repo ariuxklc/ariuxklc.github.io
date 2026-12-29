@@ -1,0 +1,164 @@
+/* ---------- Colours and paper ---------- */
+
+:root {
+  color-scheme: light dark;
+  --day: #e6e2d7;
+  --night: #121212;
+  --paper: light-dark(var(--day), var(--night));
+  --ink: light-dark(#141210, #e2b64f); /* title page: black on paper, gold in the dark */
+  --text: light-dark(#141210, #ece6da); /* chapters: plain, easy to read */
+  --worn: light-dark(#1f3f73, #94651c); /* worn patches in the name: blue ink by day, bronze by night */
+  --worn-bright: light-dark(#4a74b0, #ffe9a8);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--paper); }
+body {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 2rem;
+  color: var(--ink);
+}
+
+/* The grain is SVG noise on its own layers, so moving text never forces it to redraw */
+body::before,
+body::after {
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 .32 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23f)'/%3E%3C/svg%3E");
+  --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 9 0 0 0 -7'/%3E%3C/filter%3E%3Crect width='700' height='700' filter='url(%23f)' opacity='.5'/%3E%3C/svg%3E");
+  --dust: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 6 0 0 0 -4.1'/%3E%3C/filter%3E%3Crect width='700' height='700' filter='url(%23f)' opacity='.28'/%3E%3C/svg%3E");
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  will-change: transform;
+}
+body::before { background: var(--fibre), var(--flecks), var(--day); }
+body::after { background: var(--dust), var(--night); opacity: 0; } /* night paper, over the day paper */
+:root[data-theme="dark"] body::after { opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) body::after { opacity: 1; } /* no JavaScript */
+}
+
+/* ---------- Links ---------- */
+
+/* Anything you can press lifts off the page a little: slow, with no bounce */
+.pop { transition: transform .7s cubic-bezier(.22, .61, .36, 1); }
+.pop:hover,
+.pop:focus-visible { transform: scale(1.025); }
+.pop:active { transform: scale(1.01); }
+a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
+
+/* ---------- Tarot card ---------- */
+
+.card { position: relative; width: fit-content; margin: 1.5rem auto; }
+.card img {
+  display: block;
+  width: auto;
+  height: 13rem;
+  opacity: .8;
+  transform: perspective(600px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform .5s ease-out;
+}
+.card:hover img { transition-duration: .15s; } /* quick to follow the cursor, slow to settle */
+
+/* The card is a button: the light and dark switch */
+.flip { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.flip:disabled { cursor: default; }
+.flip:focus-visible { outline: 2px solid; outline-offset: 6px; border-radius: 2px; }
+
+/* ---------- Light and dark: the new page spreads out from the card with a soft edge ---------- */
+
+@property --reach { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes spread { from { --reach: 0px; } to { --reach: 112vmax; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+.card { view-transition-name: card; }
+::view-transition-old(root),
+::view-transition-group(card) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(card) { animation: fade-out .2s both; }
+::view-transition-new(card) { animation: fade-in .2s both; }
+::view-transition-new(root) {
+  animation: spread .8s cubic-bezier(.35, .1, .4, 1) both;
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--reach) - 28vmax), transparent var(--reach));
+}
+
+/* Browsers without view transitions */
+.fade,
+.fade body,
+.fade body::after,
+.fade .chapter { transition: background-color .35s, color .35s, opacity .35s; }
+
+/* ---------- Title page ---------- */
+
+.home { container-type: inline-size; width: 100%; max-width: 27rem; margin: auto; font: 1.2rem/1.6 "IM Fell English", Georgia, serif; }
+.home h1 { font: 700 min(3.4rem, 12.4cqi)/1.1 "Cinzel Decorative", Georgia, serif; text-align: center; }
+.home .line { display: block; white-space: nowrap; }
+.home .letter,
+.home .letter i { display: inline-block; font-style: normal; }
+.home .letter { will-change: transform; }
+.home .card img { height: clamp(9rem, 100vh - 29rem, 13rem); } /* shrinks on short screens so the page fits */
+.role { margin-top: .8rem; font-size: 1.4rem; text-align: center; }
+
+.contents { list-style: none; padding: 0; }
+.contents a {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .3rem 0;
+  color: inherit;
+  font-size: min(1.15rem, 11cqi);
+  letter-spacing: .03em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.contents svg { flex: 1; min-width: 0; height: 24px; overflow: hidden; opacity: .75; }
+.contents path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 5.5; }
+
+/* ---------- Chapters ---------- */
+
+.chapter { width: 100%; max-width: 36rem; margin: 3rem auto; color: var(--text); font: 500 1.4rem/1.6 "EB Garamond", Georgia, serif; overflow-wrap: anywhere; }
+.chapter header { text-align: center; }
+.chapter header p { font-size: 1.4rem; }
+.chapter h1 { margin-top: .6rem; font: 700 min(2.6rem, 13vw)/1.2 "Cinzel Decorative", Georgia, serif; }
+.chapter section { margin-top: 2.5rem; }
+.chapter .one-line { text-align: center; } /* About and the 404 page */
+.chapter h2 { margin-top: 2.6rem; font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.chapter p + p,
+.chapter h2 + p,
+.chapter ul { margin-top: .5rem; }
+.chapter h2 + .meta { margin-top: 0; font-style: italic; }
+.chapter ul { padding-left: 1.2rem; }
+.chapter li + li { margin-top: .35rem; }
+.chapter section a { display: inline-block; color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* Previous chapter, contents, next chapter */
+.turn { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; margin-top: 4rem; }
+.turn a { padding: .4rem 0; color: inherit; text-decoration: none; white-space: nowrap; }
+.turn [rel="prev"] { grid-column: 1; justify-self: start; }
+.turn .up { grid-column: 2; }
+.turn [rel="next"] { grid-column: 3; justify-self: end; }
+@media (max-width: 26rem) {
+  .turn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: 1.15rem; }
+}
+
+/* ---------- Less motion, and paper ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pop,
+  .card img { transition: none; }
+}
+
+@media print {
+  :root[data-theme] { color-scheme: light; }
+  html { background: none; }
+  body::before,
+  body::after,
+  .turn { display: none; }
+  .chapter { margin-block: 0; }
+  .card img { filter: brightness(0); } /* always black ink */
+}
