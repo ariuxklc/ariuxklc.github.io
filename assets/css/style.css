@@ -27,7 +27,6 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding: 2rem;
-  color: var(--ink);
 }
 
 /* The grain is small images on their own layers, so nothing ever forces it to redraw */
@@ -36,7 +35,7 @@ body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   will-change: transform;
 }
 body::before { background: url("../paper/flecks.webp") 0 0 / 700px, url("../paper/fibre.webp") 0 0 / 256px, var(--day); }
@@ -61,16 +60,18 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
 
 /* ---------- Tarot card ---------- */
 
-.card { position: relative; z-index: 1; width: fit-content; margin: 1.5rem auto; }
-.card img {
+.card { position: relative; width: fit-content; margin: 1.5rem auto; }
+/* The drawing is a stencil over the text colour, so the card always matches the words */
+.art {
   display: block;
-  width: auto;
   height: 13rem;
+  background: var(--words);
+  mask: center / 100% 100% no-repeat;
   opacity: .8;
   transform: perspective(600px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform .5s ease-out;
 }
-.card:hover img { transition-duration: .15s; } /* quick to follow the cursor, slow to settle */
+.card:hover .art { transition-duration: .15s; } /* quick to follow the cursor, slow to settle */
 
 /* The card is a button: the light and dark switch */
 .flip { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
@@ -95,7 +96,7 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
   mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--reach) - 28vmax), transparent var(--reach));
 }
 
-/* Phones and older browsers: a patch of the new paper, over the page but under the card. See wash() in flip.js. */
+/* Phones and older browsers: a patch of the new paper, over the old paper but behind the words. See wash() in flip.js. */
 .wash {
   position: fixed;
   z-index: -1;
@@ -109,13 +110,13 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
 
 /* ---------- Title page ---------- */
 
-.home { --width: min(27rem, 100vw - 4rem); width: 100%; max-width: 27rem; margin: auto; font: 1.2rem/1.6 "IM Fell English", Georgia, serif; }
+.home { --words: var(--ink); --width: min(27rem, 100vw - 4rem); color: var(--words); width: 100%; max-width: 27rem; margin: auto; font: 1.2rem/1.6 "IM Fell English", Georgia, serif; }
 .home h1 { font: 700 min(3.4rem, var(--width) * .124)/1.1 "Cinzel Decorative", Georgia, serif; text-align: center; }
 .home .line { display: block; white-space: nowrap; }
 .home .letter,
 .home .letter i { display: inline-block; font-style: normal; }
 .home .letter { will-change: transform; }
-.home .card img { height: clamp(9rem, 100vh - 29rem, 13rem); } /* shrinks on short screens so the page fits */
+.home .art { height: clamp(9rem, 100vh - 29rem, 13rem); } /* shrinks on short screens so the page fits */
 .role { margin-top: .8rem; font-size: 1.4rem; text-align: center; }
 
 .contents { list-style: none; padding: 0; }
@@ -135,7 +136,7 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
 
 /* ---------- Chapters ---------- */
 
-.chapter { width: 100%; max-width: 36rem; margin: 3rem auto; color: var(--text); font: 500 1.4rem/1.6 "EB Garamond", Georgia, serif; overflow-wrap: anywhere; }
+.chapter { width: 100%; max-width: 36rem; margin: 3rem auto; --words: var(--text); color: var(--words); font: 500 1.4rem/1.6 "EB Garamond", Georgia, serif; overflow-wrap: anywhere; }
 .chapter header { text-align: center; }
 .chapter header p { font-size: 1.4rem; }
 .chapter h1 { margin-top: .6rem; font: 700 min(2.6rem, 13vw)/1.2 "Cinzel Decorative", Georgia, serif; }
@@ -164,7 +165,7 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pop,
-  .card img { transition: none; }
+  .art { transition: none; }
 }
 
 @media print {
@@ -174,5 +175,5 @@ a:focus-visible { outline: 2px solid; outline-offset: 5px; border-radius: 2px; }
   body::after,
   .turn { display: none; }
   .chapter { margin-block: 0; }
-  .card img { filter: brightness(0); } /* always black ink */
+  .art { print-color-adjust: exact; } /* or the stencil prints empty */
 }

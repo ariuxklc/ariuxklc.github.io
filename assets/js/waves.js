@@ -1,8 +1,8 @@
 // The slow wave through the name and the dotted lines on the title page.
 // Everything rests flat. Hovering makes a wave swell and flow, and nothing runs once it has settled.
 
-import { calm } from './cards.js';
-import { wearName } from './worn.js';
+import { calm } from './cards.js?v=2';
+import { wearName } from './worn.js?v=2';
 
 const WAVE = {
   line: 2, // height in a dotted line, px

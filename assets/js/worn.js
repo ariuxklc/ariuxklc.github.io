@@ -20,7 +20,7 @@ const filter = (seed, i) => `
 
 /** Splits the name into letters, wears each one, and returns them for the wave to move. */
 export function wearName(title) {
-  document.body.insertAdjacentHTML('beforeend',
+  title.insertAdjacentHTML('beforeend',
     `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${SEEDS.map(filter).join('')}</svg>`);
 
   return [...title.querySelectorAll('.line')].flatMap((line, row) => {

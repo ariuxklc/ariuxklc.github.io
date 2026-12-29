@@ -2,7 +2,7 @@
 // On computers the spread is a view transition with a growing mask: see "Light and dark" in style.css.
 // Phones can't redraw the whole screen that often, so they get wash() instead.
 
-import { calm, setArt, setTheme } from './cards.js';
+import { calm, setTheme } from './cards.js?v=2';
 
 const phone = matchMedia('(pointer: coarse)');
 
@@ -14,37 +14,47 @@ const spin = (theme, element, pseudoElement) => element.animate(
   { duration: 800, easing: 'cubic-bezier(.35, .1, .3, 1)', pseudoElement },
 ).finished;
 
-const wait = ms => new Promise(done => setTimeout(done, ms));
 const drawn = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 
 /**
- * The light version, for phones and older browsers. It only moves and fades, which costs almost nothing:
- * a soft patch of the new paper grows from the card, the page changes underneath, and the patch fades away.
+ * The light version, for phones and older browsers. A soft patch of the new paper grows from the card,
+ * behind the words, and each line changes colour as the patch reaches it. Only the patch and the card move,
+ * and moving costs almost nothing.
  */
 async function wash(theme) {
+  const time = 500;
   const box = button.getBoundingClientRect();
   const x = box.left + box.width / 2;
   const y = box.top + box.height * .3;
   const corner = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 
-  const patch = document.createElement('span');
+  const lines = [...document.querySelectorAll('main :is(.art, h1, h2, p, li, .turn a)')];
+  const timers = lines.map(line => {
+    const at = line.getBoundingClientRect();
+    const away = Math.hypot(at.left + at.width / 2 - x, at.top + at.height / 2 - y);
+    return away < corner && setTimeout(() => {
+      line.style.colorScheme = theme;
+      line.style.color = 'var(--words)';
+    }, away / corner * time * .85); // halfway through the soft edge
+  });
+
+  const patch = document.createElement('div');
   patch.className = 'wash';
   patch.style.cssText = `left: ${x}px; top: ${y}px; color-scheme: ${theme}`;
-  button.before(patch);
+  document.body.append(patch);
   try {
     const turn = spin(theme, button);
-    const cover = patch.animate(
+    await patch.animate(
       { transform: ['scale(0)', `scale(${corner / (patch.offsetWidth / 2 * .7)})`] }, // the middle 70% is solid
-      { duration: 450, easing: 'cubic-bezier(.4, .1, .6, 1)', fill: 'forwards' },
+      { duration: time, fill: 'forwards' },
     ).finished;
-    await wait(190); // the card is edge-on now, so nobody sees it change colour
-    setArt(theme);
-    await cover;
-    await setTheme(theme);
+    setTheme(theme);
     await drawn();
-    await patch.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease-out', fill: 'forwards' }).finished;
+    await patch.animate({ opacity: [1, 0] }, { duration: 250, fill: 'forwards' }).finished; // only the grain fades in
     await turn;
   } finally {
+    timers.forEach(clearTimeout);
+    for (const line of lines) line.style.colorScheme = line.style.color = '';
     patch.remove();
   }
 }
