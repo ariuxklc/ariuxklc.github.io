@@ -6,9 +6,9 @@ import { calm, setTheme } from './cards.js';
 const root = document.documentElement;
 const button = document.querySelector('.flip');
 
-const spin = theme => button.animate(
+const spin = (theme, element, pseudoElement) => element.animate(
   { transform: ['perspective(600px) rotateY(0deg)', `perspective(600px) rotateY(${theme === 'dark' ? 360 : -360}deg)`] },
-  { duration: 800, easing: 'cubic-bezier(.35, .1, .3, 1)' },
+  { duration: 800, easing: 'cubic-bezier(.35, .1, .3, 1)', pseudoElement },
 ).finished;
 
 async function change(theme) {
@@ -17,7 +17,7 @@ async function change(theme) {
   if (!document.startViewTransition) { // older browsers get a quick fade
     root.classList.add('fade');
     await setTheme(theme);
-    await spin(theme);
+    await spin(theme, button);
     root.classList.remove('fade');
     return;
   }
@@ -27,7 +27,9 @@ async function change(theme) {
   root.style.setProperty('--y', `${box.top + box.height * .3}px`); // a little above the middle, where the Moon's face is
   const page = document.startViewTransition(() => setTheme(theme));
   await page.ready;
-  await Promise.all([spin(theme), page.finished]);
+  // Spin the browser's picture of the card, not the card itself: moving the real one
+  // makes the browser rebuild the whole transition on every frame, which phones can't keep up with.
+  await Promise.all([spin(theme, root, '::view-transition-image-pair(card)'), page.finished]);
 }
 
 let turning = false;
